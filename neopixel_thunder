@@ -1,0 +1,199 @@
+#include <Adafruit_NeoPixel.h>
+
+#define LED_PIN    6
+#define LED_COUNT  60
+
+Adafruit_NeoPixel strip(
+  LED_COUNT,
+  LED_PIN,
+  NEO_GRB + NEO_KHZ800
+);
+
+void setup() {
+  Serial.begin(9600);
+
+  strip.begin();
+  strip.clear();
+  strip.show();
+
+  randomSeed(analogRead(A0));
+
+  Serial.println("STAGGERED THUNDER LIGHTNING READY");
+}
+
+void loop() {
+
+  thunderEvent();
+
+  // Pause before next thunder event
+  delay(random(2000, 6500));
+}
+
+
+// ----------------------------------------------------
+// MAIN THUNDER EVENT
+// ----------------------------------------------------
+
+void thunderEvent() {
+
+  Serial.println("THUNDER!");
+
+  // Initial scattered flickering
+  scatteredFlicker(random(4, 8));
+
+  delay(random(40, 150));
+
+  // Lightning travels across sections of strip
+  rollingFlash();
+
+  delay(random(50, 200));
+
+  // More random smaller flashes
+  scatteredFlicker(random(3, 7));
+
+  // Sometimes finish with a big flash
+  if (random(0, 3) == 1) {
+
+    delay(random(100, 300));
+
+    fullFlash(255, random(80, 200));
+  }
+
+  allOff();
+
+  Serial.println("Thunder finished");
+}
+
+
+// ----------------------------------------------------
+// RANDOM LIGHTS FLASH AT DIFFERENT TIMES
+// ----------------------------------------------------
+
+void scatteredFlicker(int flashes) {
+
+  for (int i = 0; i < flashes; i++) {
+
+    strip.clear();
+
+    int numberOfLights = random(2, 10);
+
+    for (int j = 0; j < numberOfLights; j++) {
+
+      int pixel = random(0, LED_COUNT);
+      int brightness = random(40, 220);
+
+      strip.setPixelColor(
+        pixel,
+        strip.Color(brightness, brightness, brightness)
+      );
+    }
+
+    strip.show();
+
+    delay(random(20, 90));
+
+    strip.clear();
+    strip.show();
+
+    delay(random(20, 120));
+  }
+}
+
+
+// ----------------------------------------------------
+// FLASH MOVES ACROSS DIFFERENT PARTS OF STRIP
+// ----------------------------------------------------
+
+void rollingFlash() {
+
+  int sectionSize = random(5, 12);
+
+  // Pick random direction
+  bool forward = random(0, 2);
+
+  if (forward) {
+
+    for (int start = 0; start < LED_COUNT; start += sectionSize) {
+
+      flashSection(start, sectionSize);
+
+      delay(random(10, 60));
+    }
+
+  } else {
+
+    for (int start = LED_COUNT - sectionSize;
+         start >= 0;
+         start -= sectionSize) {
+
+      flashSection(start, sectionSize);
+
+      delay(random(10, 60));
+    }
+  }
+}
+
+
+// ----------------------------------------------------
+// FLASH ONE SMALL SECTION
+// ----------------------------------------------------
+
+void flashSection(int startPixel, int count) {
+
+  strip.clear();
+
+  int brightness = random(100, 256);
+
+  for (int i = startPixel;
+       i < startPixel + count && i < LED_COUNT;
+       i++) {
+
+    // Slight brightness difference between LEDs
+    int b = brightness - random(0, 70);
+
+    if (b < 20) b = 20;
+
+    strip.setPixelColor(
+      i,
+      strip.Color(b, b, b)
+    );
+  }
+
+  strip.show();
+
+  delay(random(30, 110));
+
+  strip.clear();
+  strip.show();
+}
+
+
+// ----------------------------------------------------
+// FULL STRIP FLASH
+// ----------------------------------------------------
+
+void fullFlash(int brightness, int duration) {
+
+  for (int i = 0; i < LED_COUNT; i++) {
+
+    strip.setPixelColor(
+      i,
+      strip.Color(brightness, brightness, brightness)
+    );
+  }
+
+  strip.show();
+
+  delay(duration);
+
+  allOff();
+}
+
+
+// ----------------------------------------------------
+
+void allOff() {
+
+  strip.clear();
+  strip.show();
+}
